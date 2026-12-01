@@ -15,6 +15,7 @@ import java.sql.SQLException;
 
 public class PostgresConnection implements DatabaseConnection {
     private static final String URL = "jdbc:postgresql://localhost:5433/db_indofx_desktop_model";
+    private static final String FALLBACK_URL = "jdbc:postgresql://localhost:5432/db_indofx_desktop_model";
     private static final String USER = "postgres";
     private static final String PASSWORD = "Diaz@1234";
 
@@ -28,7 +29,11 @@ public class PostgresConnection implements DatabaseConnection {
             } catch (ClassNotFoundException e) {
                 throw new SQLException("Driver JDBC PostgreSQL tidak ditemukan di Libraries.", e);
             }
-            connection = DriverManager.getConnection(URL, USER, PASSWORD);
+            try {
+                connection = DriverManager.getConnection(URL, USER, PASSWORD);
+            } catch (SQLException primaryEx) {
+                connection = DriverManager.getConnection(FALLBACK_URL, USER, PASSWORD);
+            }
         }
         return connection;
     }

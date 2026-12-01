@@ -15,7 +15,7 @@ public class Main {
         }
 
         SwingUtilities.invokeLater(() -> {
-            FrmDashboard frame = new FrmDashboard();
+            FrmLogin frame = new FrmLogin();
             frame.setVisible(true);
         });
     }

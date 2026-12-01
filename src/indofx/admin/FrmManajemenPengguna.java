@@ -24,6 +24,7 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
      */
     public FrmManajemenPengguna() {
         initComponents();
+        AdminNav.applyAdminLabel(lblAdmin);
         loadDummyData();
         initFilter();
     }
@@ -254,6 +255,7 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
         btnMenu1.setText("1. Ringkasan Dashboard");
         btnMenu1.setFocusPainted(false);
         btnMenu1.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnMenu1.addActionListener(this::btnMenu1ActionPerformed);
 
         btnMenu2.setBackground(new java.awt.Color(248, 250, 252));
         btnMenu2.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
@@ -613,16 +615,7 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
-        int jawab = JOptionPane.showConfirmDialog(
-                this,
-                "Keluar dari Akun Admin?\nSesi Anda akan ditutup dan kembali ke LoginFrame.",
-                "Konfirmasi Logout",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE
-        );
-        if (jawab == JOptionPane.YES_OPTION) {
-            JOptionPane.showMessageDialog(this, "Berhasil Logout! (Nanti hubungkan ke FrmLogin).");
-        }
+        AdminNav.logout(this);
     }//GEN-LAST:event_btnLogoutActionPerformed
 
     private void btnUbahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUbahActionPerformed
@@ -656,32 +649,36 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_btnUbahActionPerformed
 
+    private void btnMenu1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu1ActionPerformed
+        AdminNav.openMenu(this, 1);
+    }//GEN-LAST:event_btnMenu1ActionPerformed
+
     private void btnMenu2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu2ActionPerformed
-        showNavPlaceholder("2. Moderasi Aset");
+        AdminNav.openMenu(this, 2);
     }//GEN-LAST:event_btnMenu2ActionPerformed
 
     private void btnMenu3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu3ActionPerformed
-        showNavPlaceholder("3. Kategori Aset");
+        AdminNav.openMenu(this, 3);
     }//GEN-LAST:event_btnMenu3ActionPerformed
 
     private void btnMenu4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu4ActionPerformed
-        showNavPlaceholder("4. Manajemen Pengguna");
+        // Halaman aktif saat ini (4. Manajemen Pengguna)
     }//GEN-LAST:event_btnMenu4ActionPerformed
 
     private void btnMenu5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu5ActionPerformed
-        showNavPlaceholder("5. Persetujuan & Laporan");
+        AdminNav.openMenu(this, 5);
     }//GEN-LAST:event_btnMenu5ActionPerformed
 
     private void btnMenu6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu6ActionPerformed
-        showNavPlaceholder("6. Monitoring Transaksi");
+        AdminNav.openMenu(this, 6);
     }//GEN-LAST:event_btnMenu6ActionPerformed
 
     private void btnMenu7ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu7ActionPerformed
-        showNavPlaceholder("7. Verifikasi Pencairan");
+        AdminNav.openMenu(this, 7);
     }//GEN-LAST:event_btnMenu7ActionPerformed
 
     private void btnMenu8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu8ActionPerformed
-        showNavPlaceholder("8. Pengaturan Komisi");
+        AdminNav.openMenu(this, 8);
     }//GEN-LAST:event_btnMenu8ActionPerformed
 
     private void txtSearchBarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtSearchBarActionPerformed

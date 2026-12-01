@@ -45,6 +45,8 @@ public class FrmModerasiAset extends javax.swing.JFrame {
     }
 
     private void setupTampilan() {
+        AdminNav.applyAdminLabel(lblAdmin);
+        btnLogout.setBackground(Color.WHITE);
         btnLogout.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnTinjau.setCursor(new Cursor(Cursor.HAND_CURSOR));
         if (btnLogout instanceof RoundedButton rbHeaderLogout) {
@@ -638,12 +640,7 @@ public class FrmModerasiAset extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
-        DlgLogout dialog = new DlgLogout(this, true);
-        dialog.setVisible(true);
-        if (dialog.isConfirmed()) {
-            new FrmLogin().setVisible(true);
-            this.dispose();
-        }
+        AdminNav.logout(this);
     }//GEN-LAST:event_btnLogoutActionPerformed
 
     private void btnTinjauActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTinjauActionPerformed
@@ -661,36 +658,31 @@ public class FrmModerasiAset extends javax.swing.JFrame {
     }//GEN-LAST:event_txtSearchActionPerformed
 
     private void btnMenu1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu1ActionPerformed
-        new FrmDashboard().setVisible(true);
-        this.dispose();
+        AdminNav.openMenu(this, 1);
     }//GEN-LAST:event_btnMenu1ActionPerformed
 
     private void btnMenu3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu3ActionPerformed
-        new FrmKategoriAset().setVisible(true);
-        this.dispose();
+        AdminNav.openMenu(this, 3);
     }//GEN-LAST:event_btnMenu3ActionPerformed
 
     private void btnMenu4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu4ActionPerformed
-        new FrmManajemenPengguna().setVisible(true);
-        this.dispose();
+        AdminNav.openMenu(this, 4);
     }//GEN-LAST:event_btnMenu4ActionPerformed
 
     private void btnMenu5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu5ActionPerformed
-        new FrmLaporan().setVisible(true);
-        this.dispose();
+        AdminNav.openMenu(this, 5);
     }//GEN-LAST:event_btnMenu5ActionPerformed
 
     private void btnMenu6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu6ActionPerformed
-        new FrmTransaksi().setVisible(true);
-        this.dispose();
+        AdminNav.openMenu(this, 6);
     }//GEN-LAST:event_btnMenu6ActionPerformed
 
     private void btnMenu7ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu7ActionPerformed
-        showNavPlaceholder("7. Verifikasi Pencairan");
+        AdminNav.openMenu(this, 7);
     }//GEN-LAST:event_btnMenu7ActionPerformed
 
     private void btnMenu8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu8ActionPerformed
-        showNavPlaceholder("8. Pengaturan Komisi");
+        AdminNav.openMenu(this, 8);
     }//GEN-LAST:event_btnMenu8ActionPerformed
 
     /**

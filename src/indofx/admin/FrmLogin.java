@@ -216,6 +216,7 @@ public class FrmLogin extends javax.swing.JFrame {
         User admin = authService.loginAdmin(email, password);
 
         if (admin != null) {
+            AdminSession.setCurrentUser(admin);
             lblError.setVisible(false);
             new FrmDashboard().setVisible(true);
             this.dispose();
