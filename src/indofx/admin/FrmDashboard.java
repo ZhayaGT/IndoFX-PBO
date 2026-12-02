@@ -24,9 +24,10 @@ public class FrmDashboard extends javax.swing.JFrame {
     public FrmDashboard() {
         initComponents();
         btnLogout.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        if (btnLogout instanceof RoundedButton rbHeaderLogout) {
-            rbHeaderLogout.setHoverBackground(new java.awt.Color(255, 247, 237));
-            rbHeaderLogout.setHoverBorder(new java.awt.Color(154, 52, 18), 2); // Border oranye gelap 2px
+    if (btnLogout instanceof RoundedButton) {
+        RoundedButton rbHeaderLogout = (RoundedButton) btnLogout;
+        rbHeaderLogout.setHoverBackground(new java.awt.Color(255, 247, 237));
+        rbHeaderLogout.setHoverBorder(new java.awt.Color(154, 52, 18), 2);
         }
         loadDummyData();
     }

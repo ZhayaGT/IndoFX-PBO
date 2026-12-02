@@ -55,9 +55,10 @@ public class FrmLogin extends javax.swing.JFrame {
         btnMasuk.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         // Efek hover background & border saat kursor diarahkan
-        if (btnMasuk instanceof RoundedButton rbMasuk) {
-            rbMasuk.setHoverBackground(new Color(234, 88, 12));    
-            rbMasuk.setHoverBorder(new Color(154, 52, 18), 2);    
+        if (btnMasuk instanceof RoundedButton) {
+            RoundedButton rbMasuk = (RoundedButton) btnMasuk;
+            rbMasuk.setHoverBackground(new java.awt.Color(234, 88, 12));
+            rbMasuk.setHoverBorder(new java.awt.Color(154, 52, 18), 2);
         }
     }
     

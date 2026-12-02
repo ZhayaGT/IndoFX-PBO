@@ -47,10 +47,11 @@ public class FrmModerasiAset extends javax.swing.JFrame {
     private void setupTampilan() {
         btnLogout.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnTinjau.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        if (btnLogout instanceof RoundedButton rbHeaderLogout) {
-            rbHeaderLogout.setHoverBackground(new Color(255, 247, 237));
-            rbHeaderLogout.setHoverBorder(new Color(154, 52, 18), 2);
-        }
+    if (btnLogout instanceof RoundedButton) {
+        RoundedButton rbHeaderLogout = (RoundedButton) btnLogout;
+        rbHeaderLogout.setHoverBackground(new java.awt.Color(255, 247, 237));
+        rbHeaderLogout.setHoverBorder(new java.awt.Color(154, 52, 18), 2);
+    }
 
         // Styling tabel & viewport agar bersih putih dan proporsional seperti wireframe
         jScrollPane1.getViewport().setBackground(Color.WHITE);

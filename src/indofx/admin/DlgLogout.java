@@ -34,16 +34,17 @@ public class DlgLogout extends javax.swing.JDialog {
         btnYaLogout.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         
         // Efek border saat kursor diarahkan (hover)
-        if (btnBatal instanceof RoundedButton rbBatal) {
+        if (btnBatal instanceof RoundedButton) {
+            RoundedButton rbBatal = (RoundedButton) btnBatal;
             rbBatal.setHoverBackground(new java.awt.Color(241, 245, 249));
-            rbBatal.setHoverBorder(new java.awt.Color(71, 85, 105), 2); // Border abu-abu gelap 2px
+            rbBatal.setHoverBorder(new java.awt.Color(71, 85, 105), 2);
         }
-        if (btnYaLogout instanceof RoundedButton rbLogout) {
-            rbLogout.setHoverBackground(new java.awt.Color(185, 28, 28)); // Merah sedikit lebih gelap
-            rbLogout.setHoverBorder(new java.awt.Color(127, 29, 29), 2);  // Border merah tua 2px
+        if (btnYaLogout instanceof RoundedButton) {
+            RoundedButton rbLogout = (RoundedButton) btnYaLogout;
+            rbLogout.setHoverBackground(new java.awt.Color(185, 28, 28));
+            rbLogout.setHoverBorder(new java.awt.Color(127, 29, 29), 2);
         }
     }
-
     public boolean isConfirmed() {
         return confirmed;
     }
