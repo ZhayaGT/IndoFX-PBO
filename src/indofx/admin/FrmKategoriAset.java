@@ -4,18 +4,26 @@
  */
 package indofx.admin;
 
+import indofx.admin.config.ServiceFactory;
+import indofx.admin.model.Category;
+import indofx.admin.service.CategoryService;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
  * Form Drag & Drop NetBeans untuk Menu 3: Manajemen Kategori Aset (1024 x 680 px).
- * Data masih dummy (in-memory) karena tahap ini fokus pada Front-End.
+ * Terhubung ke PostgreSQL melalui CategoryService.
  *
  * @author zhaya
  */
 public class FrmKategoriAset extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmKategoriAset.class.getName());
+    private final CategoryService categoryService = ServiceFactory.createCategoryService();
+    private final Map<String, Category> categoryMap = new HashMap<>();
 
     /**
      * Creates new form FrmKategoriAset
@@ -23,39 +31,25 @@ public class FrmKategoriAset extends javax.swing.JFrame {
     public FrmKategoriAset() {
         initComponents();
         AdminNav.applyAdminLabel(lblAdmin);
-        loadDummyData();
+        loadDataKategori();
     }
 
     /**
-     * Mengisi data contoh (dummy) kategori ke JTable untuk tampilan Front-End.
-     * Nanti tinggal diganti dengan query database saat masuk tahap Back-End.
+     * Memuat daftar kategori aset dari PostgreSQL ke JTable.
      */
-    private void loadDummyData() {
+    private void loadDataKategori() {
         DefaultTableModel model = (DefaultTableModel) tblKategori.getModel();
         model.setRowCount(0);
-        model.addRow(new Object[]{"KAT-01", "3D Environment", "3d-environment", "Aktif"});
-        model.addRow(new Object[]{"KAT-02", "Footage / VFX", "footage-vfx", "Aktif"});
-        model.addRow(new Object[]{"KAT-03", "Audio & SFX", "audio-sfx", "Aktif"});
-        model.addRow(new Object[]{"KAT-04", "Textures & Materials", "textures-materials", "Aktif"});
-        model.addRow(new Object[]{"KAT-05", "Particle", "particle", "Nonaktif"});
+        categoryMap.clear();
+        List<Category> categories = categoryService.listAll();
+        for (Category c : categories) {
+            String code = c.getEntityCode();
+            categoryMap.put(code, c);
+            model.addRow(new Object[]{code, c.getName(), c.getSlug(), c.getStatusLabel()});
+        }
         if (tblKategori.getRowCount() > 0) {
             tblKategori.setRowSelectionInterval(0, 0);
         }
-    }
-
-    /**
-     * Membuat ID kategori baru berurutan (KAT-06, KAT-07, ...) berdasarkan isi tabel.
-     */
-    private String generateIdKategori() {
-        int max = 0;
-        for (int i = 0; i < tblKategori.getRowCount(); i++) {
-            String id = String.valueOf(tblKategori.getValueAt(i, 0));
-            String angka = id.replaceAll("\\D+", "");
-            if (!angka.isEmpty()) {
-                max = Math.max(max, Integer.parseInt(angka));
-            }
-        }
-        return String.format("KAT-%02d", max + 1);
     }
 
     private void showNavPlaceholder(String menuName) {
@@ -460,16 +454,14 @@ public class FrmKategoriAset extends javax.swing.JFrame {
         dialog.setVisible(true);
 
         if (dialog.tersimpan) {
-            DefaultTableModel model = (DefaultTableModel) tblKategori.getModel();
-            model.addRow(new Object[]{
-                generateIdKategori(),
-                dialog.hasilNama,
-                dialog.hasilSlug,
-                dialog.hasilStatusKategori
-            });
-            int row = model.getRowCount() - 1;
-            tblKategori.setRowSelectionInterval(row, row);
-            JOptionPane.showMessageDialog(this, "Kategori \"" + dialog.hasilNama + "\" berhasil ditambahkan!");
+            try {
+                boolean aktif = "Aktif".equalsIgnoreCase(dialog.hasilStatusKategori);
+                categoryService.saveCategory(0, dialog.hasilNama, dialog.hasilSlug, aktif);
+                loadDataKategori();
+                JOptionPane.showMessageDialog(this, "Kategori \"" + dialog.hasilNama + "\" berhasil ditambahkan ke database!");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Gagal Menambah Kategori", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }//GEN-LAST:event_btnTambahKategoriActionPerformed
 
@@ -485,10 +477,14 @@ public class FrmKategoriAset extends javax.swing.JFrame {
             return;
         }
 
-        String id     = String.valueOf(tblKategori.getValueAt(row, 0));
+        String code   = String.valueOf(tblKategori.getValueAt(row, 0));
         String nama   = String.valueOf(tblKategori.getValueAt(row, 1));
         String slug   = String.valueOf(tblKategori.getValueAt(row, 2));
         String status = String.valueOf(tblKategori.getValueAt(row, 3));
+        Category target = categoryMap.get(code);
+        if (target == null) {
+            return;
+        }
 
         DlgTambahEditKategori dialog = new DlgTambahEditKategori(this, true);
         dialog.setDataKategori(nama, slug, status, true);
@@ -496,10 +492,14 @@ public class FrmKategoriAset extends javax.swing.JFrame {
         dialog.setVisible(true);
 
         if (dialog.tersimpan) {
-            tblKategori.setValueAt(dialog.hasilNama, row, 1);
-            tblKategori.setValueAt(dialog.hasilSlug, row, 2);
-            tblKategori.setValueAt(dialog.hasilStatusKategori, row, 3);
-            JOptionPane.showMessageDialog(this, "Kategori " + id + " berhasil diperbarui!");
+            try {
+                boolean aktif = "Aktif".equalsIgnoreCase(dialog.hasilStatusKategori);
+                categoryService.saveCategory(target.getId(), dialog.hasilNama, dialog.hasilSlug, aktif);
+                loadDataKategori();
+                JOptionPane.showMessageDialog(this, "Kategori " + code + " berhasil diperbarui di database!");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Gagal Memperbarui Kategori", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }//GEN-LAST:event_btnEditKategoriActionPerformed
 
@@ -515,8 +515,12 @@ public class FrmKategoriAset extends javax.swing.JFrame {
             return;
         }
 
-        String id   = String.valueOf(tblKategori.getValueAt(row, 0));
+        String code = String.valueOf(tblKategori.getValueAt(row, 0));
         String nama = String.valueOf(tblKategori.getValueAt(row, 1));
+        Category target = categoryMap.get(code);
+        if (target == null) {
+            return;
+        }
 
         DlgHapusKategori dialog = new DlgHapusKategori(this, true);
         dialog.setDataKategori(nama);
@@ -524,8 +528,13 @@ public class FrmKategoriAset extends javax.swing.JFrame {
         dialog.setVisible(true);
 
         if (dialog.terhapus) {
-            ((DefaultTableModel) tblKategori.getModel()).removeRow(row);
-            JOptionPane.showMessageDialog(this, "Kategori " + id + " berhasil dihapus.");
+            try {
+                categoryService.deleteCategory(target.getId());
+                loadDataKategori();
+                JOptionPane.showMessageDialog(this, "Kategori " + code + " berhasil dihapus dari database.");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Gagal Menghapus Kategori", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }//GEN-LAST:event_btnHapusKategoriActionPerformed
 

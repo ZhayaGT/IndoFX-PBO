@@ -4,6 +4,9 @@
  */
 package indofx.admin;
 
+import indofx.admin.config.ServiceFactory;
+import indofx.admin.model.PlatformSetting;
+import indofx.admin.service.SettingService;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.text.NumberFormat;
@@ -13,12 +16,14 @@ import javax.swing.JOptionPane;
 
 /**
  * Form Drag & Drop NetBeans untuk Menu 8: Pengaturan Sistem & Komisi Platform (1024 x 680 px).
+ * Terhubung ke PostgreSQL melalui SettingService.
  *
  * @author zhaya
  */
 public class FrmPengaturan extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmPengaturan.class.getName());
+    private final SettingService settingService = ServiceFactory.createSettingService();
 
     /**
      * Creates new form FrmPengaturan
@@ -44,9 +49,10 @@ public class FrmPengaturan extends javax.swing.JFrame {
     }
 
     private void loadSavedSettings() {
-        int komisi = AdminSession.getCommissionPercent();
-        int minPayout = AdminSession.getMinPayoutAmount();
-        String note = AdminSession.getPayoutPolicyNote();
+        PlatformSetting setting = settingService.loadActiveSetting();
+        int komisi = setting.getCommissionPercent();
+        int minPayout = setting.getMinPayoutAmount();
+        String note = setting.getPayoutPolicyNote();
 
         txtKomisi.setText(String.valueOf(komisi));
         txtMinPencairan.setText(String.valueOf(minPayout));
@@ -519,15 +525,22 @@ public class FrmPengaturan extends javax.swing.JFrame {
             txtKebijakan.setText(kebijakan);
         }
 
-        AdminSession.updateSettings(komisi, minPayout, kebijakan);
-        refreshPreview(komisi, minPayout, kebijakan);
-
-        JOptionPane.showMessageDialog(
-                this,
-                "Pengaturan komisi dan kebijakan pencairan berhasil disimpan!",
-                "Pengaturan Tersimpan",
-                JOptionPane.INFORMATION_MESSAGE
-        );
+        if (settingService.saveSetting(komisi, minPayout, kebijakan, AdminSession.getCurrentUserId())) {
+            refreshPreview(komisi, minPayout, kebijakan);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Pengaturan komisi dan kebijakan pencairan berhasil disimpan ke database!",
+                    "Pengaturan Tersimpan",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } else {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Gagal menyimpan pengaturan ke database.",
+                    "Error Database",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }//GEN-LAST:event_btnSimpanActionPerformed
 
     private void btnMenu1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenu1ActionPerformed

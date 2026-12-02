@@ -4,60 +4,76 @@
  */
 package indofx.admin;
 
+import indofx.admin.config.ServiceFactory;
+import indofx.admin.model.Report;
+import indofx.admin.service.ReportService;
+
 /**
- * Pop-up JDialog Drag & Drop NetBeans untuk Konfirmasi Cepat Moderasi (420 x 250 px).
+ * Pop-up JDialog Drag & Drop NetBeans untuk Tindak Lanjut Laporan Masalah & Pengajuan Kreator.
+ * Terhubung ke PostgreSQL melalui ReportService (otomatis memicu trigger kenaikan role Kreator).
  *
  * @author zhaya
  */
 public class DlgDetailLaporan extends javax.swing.JDialog {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(DlgDetailLaporan.class.getName());
+    private final ReportService reportService = ServiceFactory.createReportService();
 
     /**
-     * Menyimpan hasil klik tombol ("DISETUJUI" atau "DITOLAK"), null jika Batal.
+     * Menyimpan hasil klik tombol ("SELESAI" atau "DITOLAK"), null jika Batal.
      */
     public String hasilStatus = null;
 
     /**
      * Creates new form DlgQuickModerasi
      */
-  public DlgDetailLaporan(java.awt.Frame parent, boolean modal) {
+    public DlgDetailLaporan(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
         setTitle("Tindak Lanjut Laporan & Pengajuan");
         setSize(540, 490);
         setLocationRelativeTo(parent);
     }
-private long userIdTarget = 0;
 
-    public void setDataLaporan(long userId, String namaPelapor, String subjek, String status) {
-        this.userIdTarget = userId;
-        lblInfoAset.setText("ID Tiket  :  RPT-" + userId + " (Status: " + status + ")");
+    private int reportIdTarget = 0;
+
+    public void setDataLaporan(Report report) {
+        if (report == null) {
+            return;
+        }
+        this.reportIdTarget = report.getId();
+        lblInfoAset.setText("ID Tiket  :  " + report.getEntityCode() + " (Status: " + report.getStatus() + ")");
+        lblInfoMeta.setText("Pelapor   :  " + report.getReporterSummary());
+        lblInfoMeta2.setText("<html><body style='width: 360px'><b>Subjek :</b> " + report.getSubject() + "</body></html>");
+        lblInfoMeta3.setText("<html><body style='width: 360px'><b>Keluhan :</b> \"" + report.getDescription() + "\"</body></html>");
+        jTextArea1.setText(report.getAdminNote() == null ? "" : report.getAdminNote());
+    }
+
+    public void setDataLaporan(long reportId, String namaPelapor, String subjek, String status) {
+        this.reportIdTarget = (int) reportId;
+        lblInfoAset.setText("ID Tiket  :  RPT-" + reportId + " (Status: " + status + ")");
         lblInfoMeta.setText("Pelapor   :  " + namaPelapor);
         lblInfoMeta2.setText("<html><body style='width: 360px'><b>Subjek :</b> " + subjek + "</body></html>");
         lblInfoMeta3.setText("<html><body style='width: 360px'><b>Keluhan :</b> \"" + subjek + "\"</body></html>");
         jTextArea1.setText("");
     }
 
-    private void prosesKeputusanAdmin(String statusBaru) {
-        if (userIdTarget == 0) {
+    private void prosesKeputusanAdmin(String keputusan) {
+        if (reportIdTarget <= 0) {
             dispose();
             return;
         }
         String catatan = jTextArea1.getText().trim();
-        String sql = "UPDATE public.seller_profiles SET status = ?, reject_reason = ?, reviewed_at = NOW() WHERE user_id = ?";
+        boolean isApprove = "approved".equalsIgnoreCase(keputusan) || "SELESAI".equalsIgnoreCase(keputusan);
+        boolean ok = isApprove
+                ? reportService.markResolved(reportIdTarget, catatan, AdminSession.getCurrentUserId())
+                : reportService.markRejected(reportIdTarget, catatan, AdminSession.getCurrentUserId());
 
-        try (java.sql.Connection conn = KoneksiDB.getConnection();
-             java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, statusBaru);
-            ps.setString(2, catatan.isEmpty() ? null : catatan);
-            ps.setLong(3, userIdTarget);
-            ps.executeUpdate();
-
-            javax.swing.JOptionPane.showMessageDialog(this, "Status pengajuan berhasil diubah menjadi: " + statusBaru.toUpperCase());
-            dispose();
-        } catch (Exception e) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Gagal menyimpan keputusan: " + e.getMessage());
+        if (ok) {
+            this.hasilStatus = isApprove ? "SELESAI" : "DITOLAK";
+            javax.swing.JOptionPane.showMessageDialog(this, "Status laporan berhasil diubah menjadi: " + this.hasilStatus);
+        } else {
+            javax.swing.JOptionPane.showMessageDialog(this, "Gagal menyimpan keputusan ke database.");
         }
     }
 

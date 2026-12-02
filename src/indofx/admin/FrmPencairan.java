@@ -4,6 +4,9 @@
  */
 package indofx.admin;
 
+import indofx.admin.config.ServiceFactory;
+import indofx.admin.model.Payout;
+import indofx.admin.service.PayoutService;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -22,6 +25,7 @@ import javax.swing.table.TableRowSorter;
 
 /**
  * Form Drag & Drop NetBeans untuk Menu 7: Verifikasi Pencairan Dana Kreator (1024 x 680 px).
+ * Terhubung ke PostgreSQL melalui PayoutService.
  *
  * @author zhaya
  */
@@ -30,7 +34,8 @@ public class FrmPencairan extends javax.swing.JFrame {
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmPencairan.class.getName());
     private static final String SEARCH_PLACEHOLDER = "Cari ID Payout / Nama Kreator...";
 
-    private final Map<String, String> refNotes = new HashMap<>();
+    private final PayoutService payoutService = ServiceFactory.createPayoutService();
+    private final Map<String, Payout> payoutMap = new HashMap<>();
 
     /**
      * Creates new form FrmPencairan
@@ -38,7 +43,7 @@ public class FrmPencairan extends javax.swing.JFrame {
     public FrmPencairan() {
         initComponents();
         setupTampilan();
-        loadDummyData();
+        loadDataPencairan();
         initFilter();
     }
 
@@ -92,15 +97,23 @@ public class FrmPencairan extends javax.swing.JFrame {
         });
     }
 
-    private void loadDummyData() {
+    private void loadDataPencairan() {
         DefaultTableModel model = (DefaultTableModel) tblPencairan.getModel();
         model.setRowCount(0);
-        refNotes.clear();
+        payoutMap.clear();
 
-        addPayoutRow(model, "WD-501", "StudioNusa", "BCA - 8820192831 (Dimas)", "Rp 1.500.000", "PENDING", "");
-        addPayoutRow(model, "WD-502", "RakaVFX", "BNI - 0458821902 (Raka Wijaya)", "Rp 650.000", "PENDING", "");
-        addPayoutRow(model, "WD-500", "GarudaMesh", "Mandiri - 1300098271 (Garuda)", "Rp 850.000", "SELESAI", "TRF-MDR-20261129-008");
-        addPayoutRow(model, "WD-499", "AudioWave", "BRI - 0029182736 (AudioWave)", "Rp 420.000", "DITOLAK", "Nama pemilik rekening tidak cocok.");
+        List<Payout> payouts = payoutService.searchPayouts("", "Semua");
+        for (Payout p : payouts) {
+            String code = p.getEntityCode();
+            payoutMap.put(code, p);
+            model.addRow(new Object[]{
+                code,
+                p.getCreatorName(),
+                p.getBankAccountSummary(),
+                p.getFormattedAmount(),
+                p.getStatus()
+            });
+        }
 
         if (tblPencairan.getRowCount() > 0) {
             tblPencairan.setRowSelectionInterval(0, 0);
@@ -108,20 +121,8 @@ public class FrmPencairan extends javax.swing.JFrame {
         updatePendingBadge();
     }
 
-    private void addPayoutRow(DefaultTableModel model, String id, String kreator,
-            String rekening, String nominal, String status, String ref) {
-        model.addRow(new Object[]{id, kreator, rekening, nominal, status});
-        refNotes.put(id, ref);
-    }
-
     private void updatePendingBadge() {
-        int pendingCount = 0;
-        DefaultTableModel model = (DefaultTableModel) tblPencairan.getModel();
-        for (int i = 0; i < model.getRowCount(); i++) {
-            if ("PENDING".equalsIgnoreCase(String.valueOf(model.getValueAt(i, 4)))) {
-                pendingCount++;
-            }
-        }
+        int pendingCount = payoutService.countPending();
         btnMenu7.setText("7. Verifikasi Pencairan (" + pendingCount + ")");
     }
 
@@ -222,22 +223,32 @@ public class FrmPencairan extends javax.swing.JFrame {
         String rekening = String.valueOf(model.getValueAt(modelRow, 2));
         String nominal  = String.valueOf(model.getValueAt(modelRow, 3));
         String status   = String.valueOf(model.getValueAt(modelRow, 4));
-        String refLama  = refNotes.getOrDefault(id, "");
+        Payout target   = payoutMap.get(id);
+        String refLama  = (target != null && target.getTransferReference() != null) ? target.getTransferReference() : "";
 
         DlgVerifikasiPencairan dialog = new DlgVerifikasiPencairan(this, true);
         dialog.setDataPencairan(id, kreator, rekening, nominal, status, refLama);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
 
-        if (dialog.hasilStatus != null) {
-            model.setValueAt(dialog.hasilStatus, modelRow, 4);
-            refNotes.put(id, dialog.hasilReferensi);
-            updatePendingBadge();
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Pencairan " + id + " berhasil diperbarui menjadi " + dialog.hasilStatus
-                    + "\nRef/Catatan: " + dialog.hasilReferensi
-            );
+        if (dialog.hasilStatus != null && target != null) {
+            boolean ok;
+            if ("SELESAI".equalsIgnoreCase(dialog.hasilStatus)) {
+                ok = payoutService.confirmTransfer(target.getId(), dialog.hasilReferensi, AdminSession.getCurrentUserId());
+            } else {
+                ok = payoutService.rejectPayout(target.getId(), dialog.hasilReferensi, AdminSession.getCurrentUserId());
+            }
+            if (ok) {
+                loadDataPencairan();
+                applyFilter();
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Pencairan " + id + " berhasil diperbarui di database menjadi " + dialog.hasilStatus
+                        + "\nRef/Catatan: " + dialog.hasilReferensi
+                );
+            } else {
+                JOptionPane.showMessageDialog(this, "Gagal menyimpan status pencairan ke database.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 

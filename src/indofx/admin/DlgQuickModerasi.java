@@ -34,6 +34,10 @@ public class DlgQuickModerasi extends javax.swing.JDialog {
         lblInfoMeta.setText("Kreator: " + kreator + "  |  Harga: " + harga);
     }
 
+    public String getCatatan() {
+        return txtCatatan.getText().trim();
+    }
+
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always

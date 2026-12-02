@@ -4,24 +4,29 @@
  */
 package indofx.admin;
 
+import indofx.admin.config.ServiceFactory;
+import indofx.admin.model.TransactionItem;
+import indofx.admin.service.TransactionService;
+import java.util.List;
+import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Form Drag & Drop NetBeans untuk Menu 1: Ringkasan Dashboard (1024 x 680 px).
- * Teman tim dapat Copy -> Paste (Refactor Copy) file ini di NetBeans
- * untuk membuat halaman Menu 2 sampai Menu 8 tanpa perlu membuat Navbar & Sidebar ulang.
+ * Form Drag & Drop NetBeans untuk Menu 6: Monitoring Transaksi & Komisi (1024 x 680 px).
+ * Terhubung ke PostgreSQL melalui TransactionService (view public.v_transactions_monitoring).
  *
  * @author zhaya
  */
 public class FrmTransaksi extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmTransaksi.class.getName());
+    private final TransactionService transactionService = ServiceFactory.createTransactionService();
 
     /**
-     * Creates new form FrmDashboard
+     * Creates new form FrmTransaksi
      */
-   public FrmTransaksi() {
+    public FrmTransaksi() {
         initComponents();
         AdminNav.applyAdminLabel(lblAdmin);
         loadDataTransaksi("");
@@ -29,68 +34,35 @@ public class FrmTransaksi extends javax.swing.JFrame {
     }
 
     private void loadDataTransaksi(String keyword) {
-        javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tblAntrean.getModel();
-        if (keyword.equalsIgnoreCase("Cari ID transaksi / nama pembeli")) {
-         keyword = "";
-     }
+        DefaultTableModel model = (DefaultTableModel) tblAntrean.getModel();
+        if (keyword == null || keyword.equalsIgnoreCase("Cari ID transaksi / nama pembeli")) {
+            keyword = "";
+        }
         model.setRowCount(0);
 
-        String sql = "SELECT t.invoice_number, COALESCE(up.name, 'Buyer') || ' (' || u.email || ')' AS pembeli, "
-                   + "COALESCE(a.title, '-') AS nama_aset, t.amount, UPPER(t.status) AS status "
-                   + "FROM public.transactions t "
-                   + "JOIN public.users u ON t.buyer_id = u.id "
-                   + "LEFT JOIN public.user_profiles up ON u.id = up.user_id "
-                   + "LEFT JOIN public.transaction_details td ON t.id = td.transaction_id "
-                   + "LEFT JOIN public.assets a ON td.asset_id = a.id "
-                   + "WHERE t.invoice_number ILIKE ? OR up.name ILIKE ? OR a.title ILIKE ? "
-                   + "ORDER BY t.created_at DESC";
-
-        try (java.sql.Connection conn = KoneksiDB.getConnection();
-             java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
-            String key = "%" + keyword + "%";
-            ps.setString(1, key);
-            ps.setString(2, key);
-            ps.setString(3, key);
-
-            java.sql.ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                model.addRow(new Object[]{
-                    rs.getString("invoice_number"),
-                    rs.getString("pembeli"),
-                    rs.getString("nama_aset"),
-                    "Rp " + String.format("%,d", rs.getInt("amount")).replace(',', '.'),
-                    rs.getString("status")
-                });
-            }
-        } catch (Exception e) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Gagal memuat data transaksi: " + e.getMessage());
+        List<TransactionItem> items = transactionService.searchTransactions(keyword);
+        for (TransactionItem item : items) {
+            model.addRow(new Object[]{
+                item.getEntityCode(),
+                item.getBuyerDisplay(),
+                item.getAssetTitle(),
+                item.getFormattedGrossAmount(),
+                item.getStatus()
+            });
         }
     }
 
     private void loadKpiTransaksi() {
-        String sql = "SELECT "
-                   + "COALESCE(SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), 0) AS total_gmv, "
-                   + "COUNT(CASE WHEN status = 'paid' THEN 1 END) AS trx_berhasil, "
-                   + "COUNT(CASE WHEN status IN ('failed', 'refunded', 'expire') THEN 1 END) AS trx_gagal "
-                   + "FROM public.transactions";
+        Map<String, Long> kpi = transactionService.getKpiSummary();
+        long gmv = kpi.getOrDefault("gmv", 0L);
+        long komisi = kpi.getOrDefault("commission", 0L);
+        long berhasil = kpi.getOrDefault("lunas", 0L);
+        long menunggu = kpi.getOrDefault("menunggu", 0L);
 
-        try (java.sql.Connection conn = KoneksiDB.getConnection();
-             java.sql.PreparedStatement ps = conn.prepareStatement(sql);
-             java.sql.ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                long gmv = rs.getLong("total_gmv");
-                long komisi = Math.round(gmv * 0.10);
-                int berhasil = rs.getInt("trx_berhasil");
-                int gagal = rs.getInt("trx_gagal");
-
-                lblValGmv.setText("Rp " + String.format("%,d", gmv).replace(',', '.'));
-                lblValKomisi.setText("Rp " + String.format("%,d", komisi).replace(',', '.'));
-                lblValBerhasil.setText(berhasil + " Trx");
-                lblValGagal.setText(gagal + " Trx");
-            }
-        } catch (Exception e) {
-            System.err.println("Gagal memuat KPI transaksi: " + e.getMessage());
-        }
+        lblValGmv.setText("Rp " + String.format("%,d", gmv).replace(',', '.'));
+        lblValKomisi.setText("Rp " + String.format("%,d", komisi).replace(',', '.'));
+        lblValBerhasil.setText(berhasil + " Trx");
+        lblValGagal.setText(menunggu + " Trx");
     }
 
     private void showNavPlaceholder(String menuName) {
@@ -640,50 +612,34 @@ public class FrmTransaksi extends javax.swing.JFrame {
     }//GEN-LAST:event_btnMenu8ActionPerformed
 
     private void jTextField1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField1ActionPerformed
-        // TODO add your handling code here:
+        loadDataTransaksi(jTextField1.getText().trim());
     }//GEN-LAST:event_jTextField1ActionPerformed
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         int row = tblAntrean.getSelectedRow();
-if (row == -1) {
-    javax.swing.JOptionPane.showMessageDialog(this, "Pilih salah satu baris transaksi terlebih dahulu!");
-    return;
-}
+        if (row == -1) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Pilih salah satu baris transaksi terlebih dahulu!");
+            return;
+        }
 
-String invoice = tblAntrean.getValueAt(row, 0).toString();
-String sql = "SELECT t.invoice_number, UPPER(t.status) AS status, "
-           + "TO_CHAR(COALESCE(t.paid_at, t.created_at), 'DD Mon YYYY, HH24:MI') || ' WIB' AS tanggal, "
-           + "COALESCE(a.title, '-') AS nama_aset, "
-           + "COALESCE(up.name, 'Buyer') || ' (' || u.email || ')' AS pembeli, "
-           + "COALESCE(sp.store_name, '-') AS kreator, t.amount "
-           + "FROM public.transactions t "
-           + "JOIN public.users u ON t.buyer_id = u.id "
-           + "LEFT JOIN public.user_profiles up ON u.id = up.user_id "
-           + "LEFT JOIN public.transaction_details td ON t.id = td.transaction_id "
-           + "LEFT JOIN public.assets a ON td.asset_id = a.id "
-           + "LEFT JOIN public.seller_profiles sp ON a.seller_id = sp.user_id "
-           + "WHERE t.invoice_number = ?";
-
-try (java.sql.Connection conn = KoneksiDB.getConnection();
-     java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
-    ps.setString(1, invoice);
-    java.sql.ResultSet rs = ps.executeQuery();
-    if (rs.next()) {
-        DlgDetailTransaksi dlg = new DlgDetailTransaksi(this, true);
-        dlg.setDataTransaksi(
-            rs.getString("invoice_number"),
-            rs.getString("status"),
-            rs.getString("tanggal"),
-            rs.getString("nama_aset"),
-            rs.getString("pembeli"),
-            rs.getString("kreator"),
-            rs.getInt("amount")
-        );
-        dlg.setVisible(true);
-    }
-} catch (Exception e) {
-    javax.swing.JOptionPane.showMessageDialog(this, "Gagal memuat detail transaksi: " + e.getMessage());
-}
+        String invoice = tblAntrean.getValueAt(row, 0).toString();
+        TransactionItem item = transactionService.findByInvoice(invoice);
+        if (item != null) {
+            DlgDetailTransaksi dlg = new DlgDetailTransaksi(this, true);
+            dlg.setDataTransaksi(
+                item.getEntityCode(),
+                item.getStatus(),
+                item.getFormattedDate(),
+                item.getAssetTitle(),
+                item.getBuyerDisplay(),
+                item.getCreatorName(),
+                item.getGrossAmount()
+            );
+            dlg.setLocationRelativeTo(this);
+            dlg.setVisible(true);
+        } else {
+            javax.swing.JOptionPane.showMessageDialog(this, "Detail transaksi tidak ditemukan di database.");
+        }
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jTextField1KeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_jTextField1KeyReleased

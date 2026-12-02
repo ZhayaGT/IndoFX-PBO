@@ -4,6 +4,9 @@
  */
 package indofx.admin;
 
+import indofx.admin.config.ServiceFactory;
+import indofx.admin.model.Asset;
+import indofx.admin.service.AssetModerationService;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -22,7 +25,7 @@ import javax.swing.table.TableRowSorter;
 
 /**
  * Form Drag & Drop NetBeans untuk Menu 2: Moderasi & Persetujuan Aset (1024 x 680 px).
- * Klik [Tinjau & Approve (Pop-up)] atau klik ganda baris tabel untuk membuka DlgDetailAset.
+ * Terhubung ke PostgreSQL melalui AssetModerationService.
  *
  * @author zhaya
  */
@@ -31,8 +34,8 @@ public class FrmModerasiAset extends javax.swing.JFrame {
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmModerasiAset.class.getName());
     private static final String SEARCH_PLACEHOLDER = "Cari nama aset / kreator...";
 
-    // Simpan metadata tambahan (email kreator, spesifikasi file, catatan admin) per ID aset
-    private final Map<String, String[]> assetDetails = new HashMap<>();
+    private final AssetModerationService assetModerationService = ServiceFactory.createAssetModerationService();
+    private final Map<String, Asset> assetMap = new HashMap<>();
 
     /**
      * Creates new form FrmModerasiAset
@@ -40,7 +43,7 @@ public class FrmModerasiAset extends javax.swing.JFrame {
     public FrmModerasiAset() {
         initComponents();
         setupTampilan();
-        loadDummyData();
+        loadDataAset();
         initFilter();
     }
 
@@ -83,7 +86,7 @@ public class FrmModerasiAset extends javax.swing.JFrame {
                 String status = value == null ? "" : value.toString();
                 setFont(new Font("SansSerif", Font.BOLD, 12));
                 setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 8, 0, 8));
-                if ("DISETUJUI".equalsIgnoreCase(status)) {
+                if ("AKTIF".equalsIgnoreCase(status) || "DISETUJUI".equalsIgnoreCase(status)) {
                     setForeground(new Color(22, 163, 74));
                 } else if ("DITOLAK".equalsIgnoreCase(status)) {
                     setForeground(new Color(220, 38, 38));
@@ -96,23 +99,26 @@ public class FrmModerasiAset extends javax.swing.JFrame {
     }
 
     /**
-     * Mengisi data contoh (dummy) ke JTable sesuai wireframe Menu 2.
+     * Memuat seluruh daftar aset dari PostgreSQL ke JTable.
      */
-    private void loadDummyData() {
+    private void loadDataAset() {
         DefaultTableModel model = (DefaultTableModel) tblAset.getModel();
         model.setRowCount(0);
-        assetDetails.clear();
+        assetMap.clear();
 
-        addAssetRow(model, "AST-101", "Cyberpunk City 3D Pack", "StudioNusa", "dimas@studionusa.id",
-                "3D Environment", "Rp 250.000", "Blender (.blend), FBX, 4K Textures (1.2 GB)", "PENDING", "");
-        addAssetRow(model, "AST-102", "Cinematic Fire VFX Vol.2", "RakaVFX", "raka@rakavfx.id",
-                "Footage / VFX", "Rp 120.000", "MOV ProRes 4444 Alpha Channel (850 MB)", "PENDING", "");
-        addAssetRow(model, "AST-103", "Sci-Fi Laser Sound Pack", "AudioWave", "hello@audiowave.id",
-                "Audio & SFX", "Rp 75.000", "WAV 24-bit 96kHz (120 Sound Effects)", "PENDING", "");
-        addAssetRow(model, "AST-100", "Indonesian Temple Ruins", "GarudaMesh", "garuda@mesh.id",
-                "3D Environment", "Rp 300.000", "OBJ, FBX, Unreal Engine 5 Asset Pack (980 MB)", "DISETUJUI", "Kualitas mesh dan tekstur sudah sesuai standar.");
-        addAssetRow(model, "AST-099", "Explosion Dust Pack", "VFXMaster", "support@vfxmaster.id",
-                "Footage / VFX", "Rp 150.000", "MP4 1080p (30 Clip Pack)", "DITOLAK", "Resolusi minimal untuk kategori VFX adalah 4K.");
+        List<Asset> assets = assetModerationService.listAssets("", "Semua");
+        for (Asset asset : assets) {
+            String code = asset.getEntityCode();
+            assetMap.put(code, asset);
+            model.addRow(new Object[]{
+                code,
+                asset.getTitle(),
+                asset.getCreatorName(),
+                asset.getCategoryName(),
+                asset.getFormattedPrice(),
+                asset.getStatus()
+            });
+        }
 
         if (tblAset.getRowCount() > 0) {
             tblAset.setRowSelectionInterval(0, 0);
@@ -120,20 +126,8 @@ public class FrmModerasiAset extends javax.swing.JFrame {
         updatePendingBadge();
     }
 
-    private void addAssetRow(DefaultTableModel model, String id, String nama, String kreator,
-            String email, String kategori, String harga, String spesifikasi, String status, String catatan) {
-        model.addRow(new Object[]{id, nama, kreator, kategori, harga, status});
-        assetDetails.put(id, new String[]{email, spesifikasi, catatan});
-    }
-
     private void updatePendingBadge() {
-        int pendingCount = 0;
-        DefaultTableModel model = (DefaultTableModel) tblAset.getModel();
-        for (int i = 0; i < model.getRowCount(); i++) {
-            if ("PENDING".equalsIgnoreCase(String.valueOf(model.getValueAt(i, 5)))) {
-                pendingCount++;
-            }
-        }
+        int pendingCount = assetModerationService.countPending();
         btnMenu2.setText("2. Moderasi Aset (" + pendingCount + ")");
     }
 
@@ -241,24 +235,33 @@ public class FrmModerasiAset extends javax.swing.JFrame {
         String harga    = String.valueOf(model.getValueAt(modelRow, 4));
         String status   = String.valueOf(model.getValueAt(modelRow, 5));
 
-        String[] detail = assetDetails.getOrDefault(id, new String[]{"", "-", ""});
-        String emailKreator = detail[0];
-        String spesifikasi  = detail[1];
-        String catatanLama  = detail[2];
+        Asset target = assetMap.get(id);
+        String emailKreator = (target != null && target.getCreatorEmail() != null) ? target.getCreatorEmail() : "";
+        String spesifikasi  = (target != null && target.getSpecification() != null) ? target.getSpecification() : "-";
+        String catatanLama  = (target != null && target.getAdminNote() != null) ? target.getAdminNote() : "";
 
         DlgDetailAset dialog = new DlgDetailAset(this, true);
         dialog.setDataAset(id, nama, kreator, emailKreator, kategori, harga, spesifikasi, status, catatanLama);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
 
-        if (dialog.hasilStatus != null) {
-            model.setValueAt(dialog.hasilStatus, modelRow, 5);
-            assetDetails.put(id, new String[]{emailKreator, spesifikasi, dialog.hasilCatatan});
-            updatePendingBadge();
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Status aset " + id + " berhasil diperbarui menjadi " + dialog.hasilStatus + "."
-            );
+        if (dialog.hasilStatus != null && target != null) {
+            boolean ok;
+            if ("DISETUJUI".equalsIgnoreCase(dialog.hasilStatus) || "AKTIF".equalsIgnoreCase(dialog.hasilStatus)) {
+                ok = assetModerationService.approveAsset(target.getId(), dialog.hasilCatatan, AdminSession.getCurrentUserId());
+            } else {
+                ok = assetModerationService.rejectAsset(target.getId(), dialog.hasilCatatan, AdminSession.getCurrentUserId());
+            }
+            if (ok) {
+                loadDataAset();
+                applyFilter();
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Status aset " + id + " berhasil diperbarui di database!"
+                );
+            } else {
+                JOptionPane.showMessageDialog(this, "Gagal menyimpan status aset ke database.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 

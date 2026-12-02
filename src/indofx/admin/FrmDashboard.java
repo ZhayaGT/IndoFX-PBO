@@ -4,19 +4,28 @@
  */
 package indofx.admin;
 
+import indofx.admin.config.ServiceFactory;
+import indofx.admin.model.Asset;
+import indofx.admin.model.DashboardSummary;
+import indofx.admin.service.AssetModerationService;
+import indofx.admin.service.DashboardService;
+import java.util.HashMap;
+import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
  * Form Drag & Drop NetBeans untuk Menu 1: Ringkasan Dashboard (1024 x 680 px).
- * Teman tim dapat Copy -> Paste (Refactor Copy) file ini di NetBeans
- * untuk membuat halaman Menu 2 sampai Menu 8 tanpa perlu membuat Navbar & Sidebar ulang.
+ * Terhubung ke PostgreSQL melalui DashboardService dan AssetModerationService.
  *
  * @author zhaya
  */
 public class FrmDashboard extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmDashboard.class.getName());
+    private final DashboardService dashboardService = ServiceFactory.createDashboardService();
+    private final AssetModerationService assetModerationService = ServiceFactory.createAssetModerationService();
+    private final Map<String, Asset> pendingAssetMap = new HashMap<>();
 
     /**
      * Creates new form FrmDashboard
@@ -29,20 +38,36 @@ public class FrmDashboard extends javax.swing.JFrame {
             rbHeaderLogout.setHoverBackground(new java.awt.Color(255, 247, 237));
             rbHeaderLogout.setHoverBorder(new java.awt.Color(154, 52, 18), 2); // Border oranye gelap 2px
         }
-        loadDummyData();
+        loadDashboardData();
     }
 
     /**
-     * Mengisi data contoh (dummy) ke JTable untuk tampilan Front-End.
-     * Nanti tinggal diganti dengan query database saat masuk tahap Back-End.
+     * Memuat ringkasan KPI dan antrean moderasi terbaru langsung dari PostgreSQL.
      */
-    private void loadDummyData() {
+    private void loadDashboardData() {
+        DashboardSummary summary = dashboardService.loadSummary(10);
+
+        lblStat1Val.setText(String.valueOf(summary.getPendingAssetsCount()));
+        lblStat2Val.setText(String.valueOf(summary.getTotalUsersCount()));
+        lblStat3Val.setText("Rp " + String.format("%,d", summary.getTotalGmv()).replace(',', '.'));
+        lblStat4Val.setText("Rp " + String.format("%,d", summary.getTotalCommission()).replace(',', '.'));
+        btnMenu2.setText("2. Moderasi Aset (" + summary.getPendingAssetsCount() + ")");
+
         DefaultTableModel model = (DefaultTableModel) tblAntrean.getModel();
         model.setRowCount(0);
-        model.addRow(new Object[]{"AST-101", "Cyberpunk City 3D Pack", "StudioNusa", "3D Environment", "Rp 250.000", "PENDING"});
-        model.addRow(new Object[]{"AST-102", "Cinematic Fire VFX Vol.2", "RakaVFX", "Footage / VFX", "Rp 120.000", "PENDING"});
-        model.addRow(new Object[]{"AST-103", "Sci-Fi Laser Sound Pack", "AudioWave", "Audio & SFX", "Rp 75.000", "PENDING"});
-        model.addRow(new Object[]{"AST-100", "Indonesian Temple Ruins", "GarudaMesh", "3D Environment", "Rp 300.000", "DISETUJUI"});
+        pendingAssetMap.clear();
+        for (Asset asset : summary.getRecentPendingAssets()) {
+            String code = asset.getEntityCode();
+            pendingAssetMap.put(code, asset);
+            model.addRow(new Object[]{
+                code,
+                asset.getTitle(),
+                asset.getCreatorName(),
+                asset.getCategoryName(),
+                asset.getFormattedPrice(),
+                asset.getStatus()
+            });
+        }
         if (tblAntrean.getRowCount() > 0) {
             tblAntrean.setRowSelectionInterval(0, 0);
         }
@@ -554,15 +579,26 @@ public class FrmDashboard extends javax.swing.JFrame {
         String nama    = tblAntrean.getValueAt(row, 1).toString();
         String kreator = tblAntrean.getValueAt(row, 2).toString();
         String harga   = tblAntrean.getValueAt(row, 4).toString();
+        Asset target   = pendingAssetMap.get(id);
 
         DlgQuickModerasi dialog = new DlgQuickModerasi(this, true);
         dialog.setDataAset(id, nama, kreator, harga);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
 
-        if (dialog.hasilStatus != null) {
-            tblAntrean.setValueAt(dialog.hasilStatus, row, 5);
-            JOptionPane.showMessageDialog(this, "Status aset " + id + " berhasil diubah menjadi " + dialog.hasilStatus + "!");
+        if (dialog.hasilStatus != null && target != null) {
+            boolean ok;
+            if ("DISETUJUI".equalsIgnoreCase(dialog.hasilStatus) || "AKTIF".equalsIgnoreCase(dialog.hasilStatus)) {
+                ok = assetModerationService.approveAsset(target.getId(), dialog.getCatatan(), AdminSession.getCurrentUserId());
+            } else {
+                ok = assetModerationService.rejectAsset(target.getId(), dialog.getCatatan(), AdminSession.getCurrentUserId());
+            }
+            if (ok) {
+                loadDashboardData();
+                JOptionPane.showMessageDialog(this, "Status aset " + id + " berhasil diperbarui di database!");
+            } else {
+                JOptionPane.showMessageDialog(this, "Gagal memperbarui status aset di database.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }//GEN-LAST:event_btnTinjauActionPerformed
 

@@ -4,12 +4,18 @@
  */
 package indofx.admin;
 
+import indofx.admin.config.ServiceFactory;
+import indofx.admin.model.User;
+import indofx.admin.service.UserService;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
  * Form Drag & Drop NetBeans untuk Menu 4: Manajemen Pengguna & Kreator (1024 x 680 px).
- * Data masih dummy (in-memory) karena tahap ini fokus pada Front-End.
+ * Terhubung ke PostgreSQL melalui UserService.
  *
  * @author zhaya
  */
@@ -18,6 +24,8 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmManajemenPengguna.class.getName());
 
     private static final String SEARCH_PLACEHOLDER = "Cari nama / email";
+    private final UserService userService = ServiceFactory.createUserService();
+    private final Map<String, User> userMap = new HashMap<>();
 
     /**
      * Creates new form FrmManajemenPengguna
@@ -25,22 +33,35 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
     public FrmManajemenPengguna() {
         initComponents();
         AdminNav.applyAdminLabel(lblAdmin);
-        loadDummyData();
+        loadDataPengguna();
         initFilter();
     }
 
     /**
-     * Mengisi data contoh (dummy) pengguna ke JTable untuk tampilan Front-End.
-     * Nanti tinggal diganti dengan query database saat masuk tahap Back-End.
+     * Memuat daftar pengguna dan statistik KPI dari PostgreSQL.
      */
-    private void loadDummyData() {
+    private void loadDataPengguna() {
+        Map<String, Integer> stats = userService.getUserStats();
+        lblStat1Val.setText(String.valueOf(stats.getOrDefault("total", 0)));
+        lblStat2Val.setText(String.valueOf(stats.getOrDefault("kreator", 0)));
+        lblStat3Val.setText(String.valueOf(stats.getOrDefault("pembeli", 0)));
+        lblStat4Val.setText(String.valueOf(stats.getOrDefault("suspended", 0)));
+
         DefaultTableModel model = (DefaultTableModel) tblUser.getModel();
         model.setRowCount(0);
-        model.addRow(new Object[]{"USR-01", "Dimas Prasetyo", "dimas@studionusa.id", "Kreator", "Aktif"});
-        model.addRow(new Object[]{"USR-02", "Raka Wijaya", "raka@rakavfx.id", "Kreator", "Aktif"});
-        model.addRow(new Object[]{"USR-03", "Andi Pratama", "andi.pratama@mail.com", "Pembeli", "Aktif"});
-        model.addRow(new Object[]{"USR-04", "Sari Lestari", "sari.lestari@mail.com", "Pembeli", "Aktif"});
-        model.addRow(new Object[]{"USR-05", "Bayu Saputra", "bayu.spam@mail.com", "Pembeli", "Suspended"});
+        userMap.clear();
+        List<User> users = userService.searchUsers("", "Semua");
+        for (User u : users) {
+            String code = u.getEntityCode();
+            userMap.put(code, u);
+            model.addRow(new Object[]{
+                code,
+                u.getName(),
+                u.getEmail(),
+                u.getRole(),
+                u.isActive() ? "Aktif" : "Suspended"
+            });
+        }
         if (tblUser.getRowCount() > 0) {
             tblUser.setRowSelectionInterval(0, 0);
         }
@@ -636,16 +657,22 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
         String email      = String.valueOf(tblUser.getModel().getValueAt(row, 2));
         String role       = String.valueOf(tblUser.getModel().getValueAt(row, 3));
         String statusAkun = String.valueOf(tblUser.getModel().getValueAt(row, 4));
+        User target       = userMap.get(id);
 
         DlgKelolaUser dialog = new DlgKelolaUser(this, true);
         dialog.setDataUser(id, nama, email, role, statusAkun);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
 
-        if (dialog.tersimpan) {
-            tblUser.getModel().setValueAt(dialog.hasilRole, row, 3);
-            tblUser.getModel().setValueAt(dialog.hasilStatusAkun, row, 4);
-            JOptionPane.showMessageDialog(this, "Data pengguna " + id + " berhasil diperbarui!");
+        if (dialog.tersimpan && target != null) {
+            boolean aktif = "Aktif".equalsIgnoreCase(dialog.hasilStatusAkun);
+            if (userService.updateRoleAndStatus(target.getId(), dialog.hasilRole, aktif)) {
+                loadDataPengguna();
+                applyFilter();
+                JOptionPane.showMessageDialog(this, "Data pengguna " + id + " berhasil diperbarui di database!");
+            } else {
+                JOptionPane.showMessageDialog(this, "Gagal memperbarui data pengguna di database.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }//GEN-LAST:event_btnUbahActionPerformed
 

@@ -19,6 +19,10 @@ public final class AdminSession {
         return currentUser;
     }
 
+    public static Integer getCurrentUserId() {
+        return (currentUser != null && currentUser.getId() > 0) ? currentUser.getId() : null;
+    }
+
     public static void setCurrentUser(User user) {
         currentUser = user;
     }

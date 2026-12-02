@@ -4,65 +4,58 @@
  */
 package indofx.admin;
 
+import indofx.admin.config.ServiceFactory;
+import indofx.admin.model.Report;
+import indofx.admin.service.ReportService;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Form Drag & Drop NetBeans untuk Menu 1: Ringkasan Dashboard (1024 x 680 px).
- * Teman tim dapat Copy -> Paste (Refactor Copy) file ini di NetBeans
- * untuk membuat halaman Menu 2 sampai Menu 8 tanpa perlu membuat Navbar & Sidebar ulang.
+ * Form Drag & Drop NetBeans untuk Menu 5: Persetujuan & Laporan Masalah (1024 x 680 px).
+ * Terhubung ke PostgreSQL melalui ReportService (view public.v_reports_detail).
  *
  * @author zhaya
  */
 public class FrmLaporan extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmLaporan.class.getName());
+    private final ReportService reportService = ServiceFactory.createReportService();
+    private final Map<String, Report> reportMap = new HashMap<>();
 
     /**
-     * Creates new form FrmDashboard
+     * Creates new form FrmLaporan
      */
     public FrmLaporan() {
-    initComponents();
-    AdminNav.applyAdminLabel(lblAdmin);
-    loadDataLaporan("");
-}
+        initComponents();
+        AdminNav.applyAdminLabel(lblAdmin);
+        loadDataLaporan("");
+    }
+
     private void loadDataLaporan(String keyword) {
-        if (keyword.equalsIgnoreCase("Cari ID tiket / subjek laporan")) {
+        if (keyword == null || keyword.equalsIgnoreCase("Cari ID tiket / subjek laporan")) {
             keyword = "";
         }
-    javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tblAntrean.getModel();
-    model.setRowCount(0);
+        DefaultTableModel model = (DefaultTableModel) tblAntrean.getModel();
+        model.setRowCount(0);
+        reportMap.clear();
 
-    String sql = "SELECT sp.user_id, COALESCE(up.name, 'User') AS nama_pelapor, u.email, "
-               + "sp.store_name, COALESCE(sp.reason, '-') AS alasan, "
-               + "TO_CHAR(sp.created_at, 'DD Mon YYYY') AS tanggal, sp.status "
-               + "FROM public.seller_profiles sp "
-               + "JOIN public.users u ON sp.user_id = u.id "
-               + "LEFT JOIN public.user_profiles up ON u.id = up.user_id "
-               + "WHERE CAST(sp.user_id AS TEXT) ILIKE ? OR up.name ILIKE ? OR sp.store_name ILIKE ? "
-               + "ORDER BY sp.created_at DESC";
-
-    try (java.sql.Connection conn = KoneksiDB.getConnection();
-         java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
-        String key = "%" + keyword + "%";
-        ps.setString(1, key);
-        ps.setString(2, key);
-        ps.setString(3, key);
-
-        java.sql.ResultSet rs = ps.executeQuery();
-        while (rs.next()) {
+        List<Report> reports = reportService.searchReports(keyword);
+        for (Report r : reports) {
+            String code = r.getEntityCode();
+            reportMap.put(code, r);
             model.addRow(new Object[]{
-                "RPT-" + rs.getLong("user_id"),
-                rs.getString("nama_pelapor") + " (" + rs.getString("email") + ")",
-                "Pengajuan Kreator: " + rs.getString("store_name") + " | " + rs.getString("alasan"),
-                rs.getString("tanggal"),
-                rs.getString("status").toUpperCase()
+                code,
+                r.getReporterSummary(),
+                r.getSubject(),
+                r.getFormattedDate(),
+                r.getStatus()
             });
         }
-    } catch (Exception e) {
-        javax.swing.JOptionPane.showMessageDialog(this, "Gagal memuat data laporan: " + e.getMessage());
+        btnMenu5.setText("5. Persetujuan & Laporan (" + reportService.countPending() + ")");
     }
-}
 
     /**
      * Mengisi data contoh (dummy) ke JTable untuk tampilan Front-End.
@@ -458,27 +451,33 @@ public class FrmLaporan extends javax.swing.JFrame {
     }//GEN-LAST:event_btnMenu8ActionPerformed
 
     private void jTextField1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField1ActionPerformed
-        // TODO add your handling code here:
+        loadDataLaporan(jTextField1.getText().trim());
     }//GEN-LAST:event_jTextField1ActionPerformed
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-       int row = tblAntrean.getSelectedRow();
-if (row == -1) {
-    javax.swing.JOptionPane.showMessageDialog(this, "Pilih salah satu baris pada tabel terlebih dahulu!");
-    return;
-}
+        int row = tblAntrean.getSelectedRow();
+        if (row == -1) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Pilih salah satu baris pada tabel terlebih dahulu!");
+            return;
+        }
 
-String idTiketStr = tblAntrean.getValueAt(row, 0).toString().replace("RPT-", "");
-long userId = Long.parseLong(idTiketStr);
-String pelaporFull = tblAntrean.getValueAt(row, 1).toString();
-String subjekFull = tblAntrean.getValueAt(row, 2).toString();
-String status = tblAntrean.getValueAt(row, 4).toString();
+        String code = tblAntrean.getValueAt(row, 0).toString();
+        Report report = reportMap.get(code);
+        DlgDetailLaporan dlg = new DlgDetailLaporan(this, true);
+        if (report != null) {
+            dlg.setDataLaporan(report);
+        } else {
+            long reportId = Long.parseLong(code.replace("RPT-", ""));
+            dlg.setDataLaporan(
+                    reportId,
+                    tblAntrean.getValueAt(row, 1).toString(),
+                    tblAntrean.getValueAt(row, 2).toString(),
+                    tblAntrean.getValueAt(row, 4).toString()
+            );
+        }
+        dlg.setVisible(true);
 
-DlgDetailLaporan dlg = new DlgDetailLaporan(this, true);
-dlg.setDataLaporan(userId, pelaporFull, subjekFull, status);
-dlg.setVisible(true);
-
-loadDataLaporan(jTextField1.getText().trim());
+        loadDataLaporan(jTextField1.getText().trim());
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jTextField1KeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_jTextField1KeyReleased
