@@ -1,7 +1,6 @@
--- Seed Data Awal untuk db_indofx_desktop_model
--- Jalankan setelah Schema IndoFx 1.sql agar seluruh Menu 1-8 memiliki data contoh.
+-- Seed Data Awal untuk db_indofx
 
--- 1. Users (Trigger trg_ensure_seller_profile otomatis membuat seller_profiles untuk role 'Kreator')
+-- 1. Users & Seller Profiles (Trigger trg_ensure_seller_profile otomatis membuat seller_profiles)
 INSERT INTO public.users (name, email, password, role, is_active) VALUES
   ('Andi Pratama', 'admin@indofx.id', 'admin123', 'Admin', true),
   ('StudioNusa', 'nusa@studio.id', 'kreator123', 'Kreator', true),
@@ -12,6 +11,18 @@ INSERT INTO public.users (name, email, password, role, is_active) VALUES
   ('Siti Rahma', 'siti@mail.com', 'pembeli123', 'Pembeli', true),
   ('Budi Santoso', 'budi@mail.com', 'pembeli123', 'Pembeli', false)
 ON CONFLICT (email) DO NOTHING;
+
+-- Lengkapi owner_name asli pemilik toko pada seller_profiles
+UPDATE public.seller_profiles sp
+SET owner_name = v.owner
+FROM public.users u
+JOIN (VALUES
+  ('nusa@studio.id', 'Dimas Prasetyo'),
+  ('raka@vfx.id', 'Raka Wijaya'),
+  ('garuda@mesh.id', 'Garuda Putra'),
+  ('audio@wave.id', 'Arya Pratama')
+) AS v(email, owner) ON u.email = v.email
+WHERE sp.user_id = u.id;
 
 -- 2. Categories (Menu 3)
 INSERT INTO public.categories (name, slug, is_active) VALUES
@@ -70,13 +81,13 @@ JOIN public.transactions t ON t.invoice_number = v.inv
 JOIN public.assets a ON a.title = v.asset_title
 ON CONFLICT (transaction_id, asset_id) DO NOTHING;
 
--- 6. Payouts (Menu 7)
+-- 6. Payouts (Menu 7: WD-500 GarudaMesh SELESAI, WD-501 StudioNusa PENDING)
 INSERT INTO public.payouts (seller_id, bank_name, account_number, account_holder, amount, status, transfer_reference)
 SELECT sp.user_id, v.bank, v.acc, v.holder, v.amount, v.status, v.ref
 FROM (VALUES
-  ('nusa@studio.id', 'BCA', '8820192831', 'Dimas', 1500000, 'PENDING', NULL),
+  ('garuda@mesh.id', 'Mandiri', '1300098271', 'Garuda Putra', 850000, 'SELESAI', 'TRF-500-20261124'),
+  ('nusa@studio.id', 'BCA', '8820192831', 'Dimas Prasetyo', 1500000, 'PENDING', NULL),
   ('raka@vfx.id', 'BNI', '0458821902', 'Raka Wijaya', 650000, 'PENDING', NULL),
-  ('garuda@mesh.id', 'Mandiri', '1300098271', 'Garuda', 850000, 'SELESAI', 'TRF-500-20261129'),
   ('audio@wave.id', 'BRI', '0029182736', 'AudioWave', 420000, 'DITOLAK', 'Nomor rekening tidak sesuai nama pemilik.')
 ) AS v(seller_email, bank, acc, holder, amount, status, ref)
 JOIN public.users u ON u.email = v.seller_email
