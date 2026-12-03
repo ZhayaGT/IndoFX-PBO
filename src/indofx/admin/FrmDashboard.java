@@ -32,6 +32,7 @@ public class FrmDashboard extends javax.swing.JFrame {
      */
     public FrmDashboard() {
         initComponents();
+        tblAntrean.setFillsViewportHeight(true);
         AdminNav.applyAdminLabel(lblAdmin);
         btnLogout.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         if (btnLogout instanceof RoundedButton rbHeaderLogout) {
@@ -44,12 +45,13 @@ public class FrmDashboard extends javax.swing.JFrame {
     /**
      * Memuat ringkasan KPI dan antrean moderasi terbaru langsung dari PostgreSQL.
      */
+
     private void loadDashboardData() {
         DashboardSummary summary = dashboardService.loadSummary(10);
 
-        lblStat1Val.setText(String.valueOf(summary.getPendingAssetsCount()));
-        lblStat2Val.setText(String.valueOf(summary.getTotalUsersCount()));
-        lblStat3Val.setText("Rp " + String.format("%,d", summary.getTotalGmv()).replace(',', '.'));
+        lblStat1Val.setText(String.valueOf(summary.getActiveAssetsCount()));
+        lblStat2Val.setText(String.valueOf(summary.getPendingAssetsCount()));
+        lblStat3Val.setText(String.valueOf(summary.getTotalUsersCount()));
         lblStat4Val.setText("Rp " + String.format("%,d", summary.getTotalCommission()).replace(',', '.'));
         btnMenu2.setText("2. Moderasi Aset (" + summary.getPendingAssetsCount() + ")");
 

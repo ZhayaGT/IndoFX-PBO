@@ -15,6 +15,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JOptionPane;
 import javax.swing.RowFilter;
 import javax.swing.event.DocumentEvent;
@@ -22,6 +25,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableRowSorter;
+import javax.swing.DefaultComboBoxModel;
 
 /**
  * Form Drag & Drop NetBeans untuk Menu 2: Moderasi & Persetujuan Aset (1024 x 680 px).
@@ -56,6 +60,10 @@ public class FrmModerasiAset extends javax.swing.JFrame {
             rbHeaderLogout.setHoverBackground(new Color(255, 247, 237));
             rbHeaderLogout.setHoverBorder(new Color(154, 52, 18), 2);
         }
+        
+        cmbStatus.setModel(new DefaultComboBoxModel<>(
+        new String[]{"SEMUA STATUS", "PENDING", "AKTIF", "DITOLAK"}
+        ));
 
         // Styling tabel & viewport agar bersih putih dan proporsional seperti wireframe
         jScrollPane1.getViewport().setBackground(Color.WHITE);
@@ -106,10 +114,21 @@ public class FrmModerasiAset extends javax.swing.JFrame {
         model.setRowCount(0);
         assetMap.clear();
 
+        Object selectedKategori = cmbKategori.getSelectedItem();
+        Set<String> kategoriSet = new LinkedHashSet<>();
+        kategoriSet.add("Semua Kategori");
+        kategoriSet.add("3D Environment");
+        kategoriSet.add("Footage / VFX");
+        kategoriSet.add("Audio / SFX");
+        kategoriSet.add("UI Kit / HUD");
+
         List<Asset> assets = assetModerationService.listAssets("", "Semua");
         for (Asset asset : assets) {
             String code = asset.getEntityCode();
             assetMap.put(code, asset);
+            if (asset.getCategoryName() != null && !asset.getCategoryName().isBlank()) {
+                kategoriSet.add(asset.getCategoryName());
+            }
             model.addRow(new Object[]{
                 code,
                 asset.getTitle(),
@@ -118,6 +137,11 @@ public class FrmModerasiAset extends javax.swing.JFrame {
                 asset.getFormattedPrice(),
                 asset.getStatus()
             });
+        }
+
+        cmbKategori.setModel(new DefaultComboBoxModel<>(kategoriSet.toArray(new String[0])));
+        if (selectedKategori != null && kategoriSet.contains(selectedKategori.toString())) {
+            cmbKategori.setSelectedItem(selectedKategori);
         }
 
         if (tblAset.getRowCount() > 0) {
@@ -206,8 +230,12 @@ public class FrmModerasiAset extends javax.swing.JFrame {
         if (kategori != null && !kategori.equals("Semua Kategori")) {
             filters.add(RowFilter.regexFilter("^" + java.util.regex.Pattern.quote(kategori) + "$", 3));
         }
-        if (status != null && !status.equals("Status: Semua")) {
-            filters.add(RowFilter.regexFilter("^" + java.util.regex.Pattern.quote(status) + "$", 5));
+        if (status != null && !status.equals("SEMUA STATUS")) {
+            if ("AKTIF".equalsIgnoreCase(status) || "DISETUJUI".equalsIgnoreCase(status)) {
+                filters.add(RowFilter.regexFilter("^(AKTIF|DISETUJUI)$", 5));
+            } else {
+                filters.add(RowFilter.regexFilter("^" + java.util.regex.Pattern.quote(status) + "$", 5));
+            }
         }
 
         sorter.setRowFilter(filters.isEmpty() ? null : RowFilter.andFilter(filters));

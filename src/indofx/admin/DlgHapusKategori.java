@@ -51,10 +51,11 @@ public class DlgHapusKategori extends javax.swing.JDialog {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("Konfirmasi Hapus Kategori (420 x 320)");
+        setPreferredSize(new java.awt.Dimension(360, 200));
         setResizable(false);
 
         pnlDialog.setBackground(new java.awt.Color(255, 255, 255));
-        pnlDialog.setPreferredSize(new java.awt.Dimension(420, 320));
+        pnlDialog.setPreferredSize(new java.awt.Dimension(360, 340));
 
         lblKonfirmasi.setFont(new java.awt.Font("SansSerif", 1, 14)); // NOI18N
         lblKonfirmasi.setForeground(new java.awt.Color(15, 23, 42));

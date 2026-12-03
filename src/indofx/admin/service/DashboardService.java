@@ -25,11 +25,12 @@ public class DashboardService {
     }
 
     public DashboardSummary loadSummary(int recentLimit) {
+        int activeAssets = assetRepository.countByStatus("AKTIF");
         int pendingAssets = assetRepository.countByStatus("PENDING");
         int totalUsers = userRepository.findAll().size();
         long totalGmv = transactionRepository.getTotalGmv();
         long totalCommission = transactionRepository.getTotalCommission();
         List<Asset> recentPending = assetRepository.findRecentPending(recentLimit);
-        return new DashboardSummary(pendingAssets, totalUsers, totalGmv, totalCommission, recentPending);
+        return new DashboardSummary(activeAssets, pendingAssets, totalUsers, totalGmv, totalCommission, recentPending);
     }
 }

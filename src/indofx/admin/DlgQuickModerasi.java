@@ -25,7 +25,7 @@ public class DlgQuickModerasi extends javax.swing.JDialog {
         super(parent, modal);
         initComponents();
     }
-
+        
     /**
      * Mengisi label informasi aset dari baris tabel yang dipilih.
      */
@@ -182,7 +182,7 @@ public class DlgQuickModerasi extends javax.swing.JDialog {
             dialog.setVisible(true);
         });
     }
-
+    
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBatal;
     private javax.swing.JButton btnSetujui;

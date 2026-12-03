@@ -4,19 +4,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Model Ringkasan KPI Dashboard (Menu 1: Ringkasan Dashboard).
- * Menerapkan Relasi Kelas (Agregasi) dengan menampung List&lt;Asset&gt; antrean moderasi terbaru.
- */
 public class DashboardSummary {
+    private final int activeAssetsCount;
     private final int pendingAssetsCount;
     private final int totalUsersCount;
     private final long totalGmv;
     private final long totalCommission;
     private final List<Asset> recentPendingAssets;
 
-    public DashboardSummary(int pendingAssetsCount, int totalUsersCount,
+    public DashboardSummary(int activeAssetsCount, int pendingAssetsCount, int totalUsersCount,
             long totalGmv, long totalCommission, List<Asset> recentPendingAssets) {
+        this.activeAssetsCount = activeAssetsCount;
         this.pendingAssetsCount = pendingAssetsCount;
         this.totalUsersCount = totalUsersCount;
         this.totalGmv = totalGmv;
@@ -24,6 +22,10 @@ public class DashboardSummary {
         this.recentPendingAssets = (recentPendingAssets == null)
                 ? new ArrayList<>()
                 : new ArrayList<>(recentPendingAssets);
+    }
+
+    public int getActiveAssetsCount() {
+        return activeAssetsCount;
     }
 
     public int getPendingAssetsCount() {
