@@ -132,9 +132,10 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
             filters.add(new javax.swing.RowFilter<Object, Object>() {
                 @Override
                 public boolean include(javax.swing.RowFilter.Entry<?, ?> entry) {
+                    String id = String.valueOf(entry.getValue(0)).toLowerCase();
                     String nama = String.valueOf(entry.getValue(1)).toLowerCase();
                     String email = String.valueOf(entry.getValue(2)).toLowerCase();
-                    return nama.contains(key) || email.contains(key);
+                    return id.contains(key) || nama.contains(key) || email.contains(key);
                 }
             });
         }
@@ -142,7 +143,7 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
             filters.add(new javax.swing.RowFilter<Object, Object>() {
                 @Override
                 public boolean include(javax.swing.RowFilter.Entry<?, ?> entry) {
-                    return role.equals(String.valueOf(entry.getValue(3)));
+                    return role.equalsIgnoreCase(String.valueOf(entry.getValue(3)));
                 }
             });
         }
@@ -569,7 +570,7 @@ public class FrmManajemenPengguna extends javax.swing.JFrame {
         txtSearchBar.setText("Cari nama / email");
         txtSearchBar.addActionListener(this::txtSearchBarActionPerformed);
 
-        cmbFilter.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Semua Role", "Kreator", "Pembeli" }));
+        cmbFilter.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Semua Role", "Admin", "Kreator", "Pembeli" }));
 
         javax.swing.GroupLayout pnlTableCardLayout = new javax.swing.GroupLayout(pnlTableCard);
         pnlTableCard.setLayout(pnlTableCardLayout);

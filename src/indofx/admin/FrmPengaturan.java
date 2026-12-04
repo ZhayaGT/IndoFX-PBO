@@ -62,7 +62,7 @@ public class FrmPengaturan extends javax.swing.JFrame {
 
     private void refreshPreview(int komisi, int minPayout, String note) {
         int bagianKreator = 100 - komisi;
-        NumberFormat nf = NumberFormat.getInstance(Locale.of("id", "ID"));
+        NumberFormat nf = NumberFormat.getInstance(Locale.forLanguageTag("id-ID"));
         String minFormatted = "Rp " + nf.format(minPayout);
 
         lblRuleKomisi.setText("• Komisi Platform: " + komisi + "% dari setiap transaksi aset.");
